@@ -9,7 +9,7 @@ class Clock:
         database.createTable()
 
 ### Check dataclasses para devolver mejor los valores de una funcion
-### sería: Studen: name:str, marks: int -> func(): return Student("Fulano", 100)
+### sería: Student: name:str, marks: int -> func(): return Student("Fulano", 100)
     def timer(self, label, duration):
         startTimer = time.time()
         endTimer = startTimer + duration
@@ -39,8 +39,7 @@ class Clock:
         self.saveData(startTime, endTime, label, time)
 
         #subprocess.call("dunstify 'Sesión terminada'", shell=True)
-        #subprocess.call("paplay '/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga'", 
-        #                shell=True)
+        subprocess.call("paplay '/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga'", shell=True)
     def showData(self):
         database.showTable()
 

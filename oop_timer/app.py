@@ -3,29 +3,36 @@ from clock import Clock
 from PySide6.QtCore import Qt, QSize, Slot, QTimer
 from PySide6.QtWidgets import (QApplication, QLabel, QMainWindow, 
                                QHBoxLayout, QVBoxLayout, QPushButton, 
-                               QWidget)
+                               QWidget, QLineEdit)
 
 clock = Clock()
-
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.height = 650
-        self.width  = 500
+        height = 650
+        width  = 500
 
         # Settings for the window #
         self.setWindowTitle("Pomodoro Timer")
-        self.setFixedSize(QSize(self.width, self.height))
+        self.setFixedSize(QSize(width, height))
 
         mainLayout = QVBoxLayout()
+        hLayout    = QHBoxLayout() 
 
         ## Define buttons ##
         self.StartButton = QPushButton("Start timer")
         self.StartButton.clicked.connect(clock.start) 
+
         self.PauseButton = QPushButton("Pause timer")
         self.PauseButton.clicked.connect(clock.pause) 
 
-        ## Set Label for time display ##
+        self.StopButton = QPushButton("Stop timer")
+        self.StopButton.clicked.connect(self.save_info) 
+
+        self.line = QLineEdit()
+        self.line.setPlaceholderText("study, algebra... ")
+
+        # Set Label for time display ##
         self.timeLabel = QLabel()
         self.timeLabel.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.timeLabel.setStyleSheet(
@@ -36,10 +43,14 @@ class MainWindow(QMainWindow):
             height:      25px;
             """)
 
-
         mainLayout.addWidget(self.timeLabel)
-        mainLayout.addWidget(self.StartButton)
-        mainLayout.addWidget(self.PauseButton)
+        mainLayout.addWidget(self.line)
+
+        mainLayout.addLayout(hLayout)
+
+        hLayout.addWidget(self.StartButton)
+        hLayout.addWidget(self.PauseButton)
+        hLayout.addWidget(self.StopButton)
 
         widget = QWidget()
         widget.setLayout(mainLayout)
@@ -53,13 +64,15 @@ class MainWindow(QMainWindow):
         return '%02d:%02d:%02d' % (hour, min, sec)
 
     def displayTime(self):
-        print(clock.isRunning)
-        if clock.isRunning: 
-            self.timeLabel.setText(self.format_time())
-        else:
-            self.timeLabel.setText("--:--:--")
+        self.timeLabel.setText(self.format_time())
 
-    def Button():
+    @Slot()
+    def save_info(self):
+        label = self.line.text()
+        clock.save_data(label, 0, 1, clock.stop())
+
+    @Slot()
+    def Buttons(self):
         pass
 
 if __name__ == "__main__":
@@ -73,6 +86,3 @@ if __name__ == "__main__":
 
     window.show()
     sys.exit(app.exec())
-
-
-

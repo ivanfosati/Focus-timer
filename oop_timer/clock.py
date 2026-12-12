@@ -1,41 +1,33 @@
 #!/usr/bin/env python
-
 import time
 
 class Clock():
-    def __init__(self):
-        self.isRunning   = False
+    def __init__(self) -> None:
+        self._start: float | None = None
+        self._pause: float =  0.0
+        self._is_paused: bool = False
 
-        self.start_timer = 0
-        self.pause_timer = 0
+    @property
+    def is_running(self) -> bool:
+        return self._start is not None
 
-    def start(self):
-        if not self.isRunning:
-            self.isRunning = True
-            print("Iniciando timer...\n")
-            self.start_timer = time.monotonic() # Start clock
+    @property
+    def is_paused(self) -> bool:
+        return self._is_paused 
 
-    def pause(self):
-        if self.isRunning: 
-            self.isRunning = False
+    def start(self) -> None:
+        if not self.is_running:
+            self._start     = time.monotonic() # Start clock
+            self._is_paused = True
+
+    def pause(self) -> None:
+        if self.is_running and self._start is not None: 
             print("Pausa\n")
-            self.pause_timer = time.monotonic()
-    
+            self._pause += time.monotonic() - self._start
+            self.isPaused  = True
+            self.isRunning = False
 
     def show_time(self):
-#        elapsed = self.pause_timer - self.start_timer
-#        print("Tiempo: {:0.2f}\n".format(elapsed))
-        elapsed = time.monotonic() - self.start_timer
-#        print("Testeo: {:0.2f}\n".format(elapsed))
-        return elapsed
-
-### Debugging ###
-    
-if __name__ == "__main__":
-    clock = Clock()
-    clock.start()
-    time.sleep(5)
-    clock.show_time()
-    print(clock.show_time())
-
-    clock.pause()
+        if self.is_running and self._start is not None:
+            return self._pause + time.monotonic() - self._start
+        return self._pause
