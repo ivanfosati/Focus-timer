@@ -4,7 +4,7 @@ import time
 class Clock():
     def __init__(self) -> None:
         self._start: float | None = None
-        self._pause: float =  0.0
+        self._elapsed: float =  0.0
         self._is_paused: bool = False
 
     @property
@@ -17,17 +17,20 @@ class Clock():
 
     def start(self) -> None:
         if not self.is_running:
-            self._start     = time.monotonic() # Start clock
-            self._is_paused = True
+            self._start      = time.monotonic() # Start clock
 
     def pause(self) -> None:
-        if self.is_running and self._start is not None: 
-            print("Pausa\n")
-            self._pause += time.monotonic() - self._start
-            self.isPaused  = True
-            self.isRunning = False
-
-    def show_time(self):
         if self.is_running and self._start is not None:
-            return self._pause + time.monotonic() - self._start
-        return self._pause
+            self._elapsed += time.monotonic() - self._start
+            self._start = None
+            self._is_paused = True
+
+    def reset(self) -> None:
+        self._start = None
+        self._elapsed = 0.0
+        self._is_paused = False
+
+    def elapsed_time(self) -> float:
+        if self.is_running and self._start is not None:
+            return self._elapsed + (time.monotonic() - self._start)
+        return self._elapsed

@@ -1,14 +1,18 @@
 import sys
+from pathlib import Path
 from clock import Clock
-from PySide6.QtCore import Qt, QSize, Slot, QTimer
-from PySide6.QtWidgets import (QApplication, QLabel, QMainWindow, 
-                               QHBoxLayout, QVBoxLayout, QPushButton, 
-                               QWidget, QLineEdit)
+from PySide6.QtCore import Qt, QSize, Slot, QTimer, QRectF                           
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtWidgets import (
+    QApplication, QLabel, QMainWindow, 
+    QHBoxLayout, QVBoxLayout, QPushButton, 
+    QWidget, QLineEdit)
 
-clock = Clock()
+
 class MainWindow(QMainWindow):
-    def __init__(self):
-        super().__init__()
+    def __init__(self, clock,parent=None):
+        super().__init__(parent)
+        self.clock = clock
         height = 650
         width  = 500
 
@@ -16,73 +20,105 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Pomodoro Timer")
         self.setFixedSize(QSize(width, height))
 
-        mainLayout = QVBoxLayout()
-        hLayout    = QHBoxLayout() 
+        self.countdown = CircularWidget(clock)
+
+        main_layout = QVBoxLayout()
+        h_layout    = QHBoxLayout() 
 
         ## Define buttons ##
-        self.StartButton = QPushButton("Start timer")
-        self.StartButton.clicked.connect(clock.start) 
+        self.btn_start = QPushButton("Start timer")
+        self.btn_start.clicked.connect(self._on_start_clicked) 
 
-        self.PauseButton = QPushButton("Pause timer")
-        self.PauseButton.clicked.connect(clock.pause) 
+        self.btn_pause = QPushButton("Pause timer")
+        self.btn_pause.clicked.connect(self._on_pause_clicked) 
 
-        self.StopButton = QPushButton("Stop timer")
-        self.StopButton.clicked.connect(self.save_info) 
+        self.btn_reset = QPushButton("Reset timer")
+        self.btn_reset.clicked.connect(self._on_reset_clicked) 
 
         self.line = QLineEdit()
         self.line.setPlaceholderText("study, algebra... ")
 
-        # Set Label for time display ##
-        self.timeLabel = QLabel()
-        self.timeLabel.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.timeLabel.setStyleSheet(
-            """
-            font-weight: bold; 
-            font-size:   24px; 
-            width:       25px; 
-            height:      25px;
-            """)
+        main_layout.addWidget(self.countdown, alignment=Qt.AlignmentFlag.AlignCenter)
+        main_layout.addWidget(self.line)
+        main_layout.addLayout(h_layout)
 
-        mainLayout.addWidget(self.timeLabel)
-        mainLayout.addWidget(self.line)
-
-        mainLayout.addLayout(hLayout)
-
-        hLayout.addWidget(self.StartButton)
-        hLayout.addWidget(self.PauseButton)
-        hLayout.addWidget(self.StopButton)
+        h_layout.addWidget(self.btn_start)
+        h_layout.addWidget(self.btn_pause)
+        h_layout.addWidget(self.btn_reset)
 
         widget = QWidget()
-        widget.setLayout(mainLayout)
+        widget.setLayout(main_layout)
 
         self.setCentralWidget(widget)
 
-    @staticmethod
-    def format_time():
-        min, sec    = divmod(clock.show_time(), 60)
+    def _on_start_clicked(self):
+        self.clock.start()
+        self.countdown.sync_state()
+
+    def _on_pause_clicked(self):
+        self.clock.pause()
+        self.countdown.sync_state()
+
+    def _on_reset_clicked(self):
+        self.clock.reset()
+        self.countdown.sync_state()
+
+class CircularWidget(QWidget):
+    def __init__(self, clock,parent=None):
+        super().__init__(parent)
+        self.clock       = clock
+        self.pen_width   = 20
+        self.track_color = QColor("#2E3440")
+        self.text_color  = QColor("#ECEFF4")
+
+
+        self.setMinimumSize(250, 250)
+
+        self.timer = QTimer(self)
+        self.timer.setInterval(50)  # cada 50 ms
+        self.timer.timeout.connect(self._tick)
+
+    def sync_state(self):
+        if self.clock.is_running and not self.timer.isActive():
+            self.timer.start()
+        elif not self.clock.is_running and self.timer.isActive():
+            self.timer.stop()
+        self.update()
+
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+
+        side = min(self.width(), self.height()) - self.pen_width * 2
+
+        x = (self.width() - side)/2
+        y = (self.height() - side)/2
+        rect = QRectF(x, y, side, side)
+
+        track_pen = QPen(self.track_color, self.pen_width)
+        track_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(track_pen)
+        painter.drawEllipse(rect)
+
+        font = QFont("Sans Serif", int(side * 0.18))
+        painter.setFont(font)
+        painter.setPen(self.text_color)
+
+
+        painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, self.format_time())
+
+    def _tick(self):
+        self.update()
+
+    def format_time(self):
+        min, sec    = divmod(self.clock.elapsed_time(), 60)
         hour, min   = divmod(min, 60)
         return '%02d:%02d:%02d' % (hour, min, sec)
 
-    def displayTime(self):
-        self.timeLabel.setText(self.format_time())
-
-    @Slot()
-    def save_info(self):
-        label = self.line.text()
-        clock.save_data(label, 0, 1, clock.stop())
-
-    @Slot()
-    def Buttons(self):
-        pass
-
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-
-    window = MainWindow()
-
-    qtimer = QTimer()
-    qtimer.timeout.connect(window.displayTime)
-    qtimer.start(1000)
-
+    app.setStyleSheet(Path('stylesheet.qss').read_text())
+    window = MainWindow(clock=Clock())
     window.show()
     sys.exit(app.exec())
