@@ -13,6 +13,11 @@ QPushButton {
     outline:            0px;
 }
 
+QPushButton#down {
+    font-size: 32px;
+}
+
+
 QPushButton:hover {
     background-color:   #76ABAE;
     color:              #303841;
