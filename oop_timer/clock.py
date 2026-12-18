@@ -17,17 +17,17 @@ class Clock():
 
     def start(self) -> None:
         if not self.is_running:
-            self._start      = time.monotonic() # Start clock
+            self._start = time.monotonic() # Start clock
 
     def pause(self) -> None:
         if self.is_running and self._start is not None:
-            self._elapsed += time.monotonic() - self._start
-            self._start = None
+            self._elapsed  += time.monotonic() - self._start
+            self._start     = None
             self._is_paused = True
 
     def reset(self) -> None:
-        self._start = None
-        self._elapsed = 0.0
+        self._start     = None
+        self._elapsed   = 0.0
         self._is_paused = False
 
     def elapsed_time(self) -> float:

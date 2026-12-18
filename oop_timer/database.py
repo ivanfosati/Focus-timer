@@ -1,9 +1,13 @@
 import sqlite3
 
+#def openConnection(some_func): 
+#    with sqlite3.connect("app.db") as connection:
+#        some_func()
+
 def createTable():
-    conn = sqlite3.connect("app.db")
-    cur  = conn.cursor()
-    cur.execute("""
+    with sqlite3.connect("app.db") as connection:
+        cursor = connection.cursor()
+        cursor.execute("""
                     CREATE TABLE IF NOT EXISTS 
                     pomodoro(
                         label      TEXT,
@@ -11,8 +15,7 @@ def createTable():
                         end   INTEGER,
                         duration   REAL 
                         )""")
-    conn.commit()
-    conn.close()
+        connection.commit()
 
 def addElements(label, start, end, duration):
     conn = sqlite3.connect("app.db")
