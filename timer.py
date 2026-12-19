@@ -22,7 +22,7 @@ class Clock:
                 break
             elapsed_time = (time.time() - startTimer)
             print(elapsed_time, end='\r', flush=True)
-            time.sleep(0.5)
+            time.sleep(1)
 
         return (formatted_stimer, 
                 formatted_etimer, 
