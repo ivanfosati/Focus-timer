@@ -15,8 +15,24 @@ QPushButton {
 
 QPushButton#down {
     font-size: 32px;
+    padding: 0px;
+    margin-top: 0px;
+    margin-right: 0px;
+    border: 0px;
 }
 
+QPushButton#switch {
+    background-color:   #295F98;
+    border:             0px;
+    border-radius:      3px;
+    padding:            0px;
+    margin-right: 0px;
+    margin-left: 0px;
+}
+QPushButton#switch:!enabled {
+    background-color:   #081F37;
+
+}
 
 QPushButton:hover {
     background-color:   #76ABAE;
@@ -31,14 +47,7 @@ QLineEdit {
     padding:            5px 15px;
     font-size:          14px; 
 }
+
 QLineEdit:focus {
     border:             2px solid #76ABAE;
-}
-
-QLabel {
-    color:              #EFE8DD;
-    font-weight:        bold; 
-    font-size:          25px; 
-    width:              25px; 
-    height:             25px;
 }

@@ -15,10 +15,14 @@ class MainWindow(QMainWindow):
     def __init__(self, clock, timer,parent=None):
         super().__init__(parent)
         self.countdown = ClockWidget(clock, timer)
-#        self.signal.connect(self.countdown.sum_time)
-        self.signal_switch.connect(self.countdown.)
         self.clock = clock
         self.timer = timer 
+
+        # Signals
+        self.signal.connect(self.countdown.set_time)
+        self.signal_switch.connect(self.buttons)
+
+
 
         # Settings for the window #
         self.setWindowTitle("Pomodoro Timer")
@@ -27,10 +31,11 @@ class MainWindow(QMainWindow):
         self.setFixedSize(QSize(width, height))
 
         main_layout = QVBoxLayout()
-        h_layout    = QHBoxLayout() 
-        h1_layout    = QHBoxLayout() 
-        h2_layout   = QHBoxLayout() 
-        v_layout    = QVBoxLayout() 
+        basic_btns_Hlayout    = QHBoxLayout() 
+        switch_Hlayout   = QHBoxLayout() 
+        clock_Hlayout   = QHBoxLayout() 
+        self.add_time_buttons_Vlayout    = QVBoxLayout() 
+
 
         ## Define buttons ##
         self.btn_start = QPushButton("Start timer")
@@ -39,21 +44,28 @@ class MainWindow(QMainWindow):
         self.btn_timer = QPushButton("Timer")
         self.btn_stopwatch = QPushButton("Stopwatch")
 
-#        self.btn_start.clicked.connect(self.countdown._on_start_clicked) 
-#        self.btn_pause.clicked.connect(self.countdown._on_pause_clicked) 
+        self.btn_start.clicked.connect(self.countdown.on_clicked_start) 
+        self.btn_pause.clicked.connect(self.countdown.on_clicked_pause) 
         self.btn_reset.clicked.connect(self.countdown.reset) 
 
 
-        self.btn_timer.clicked.connect(lambda _=False: self.signal_switch.emit()) 
+        self.btn_timer.clicked.connect(lambda _=False: self.signal_switch.emit(True)) 
+        self.btn_stopwatch.clicked.connect(lambda _=False: self.signal_switch.emit(False)) 
+        self.btn_timer.setFixedSize(80,40)
+        self.btn_stopwatch.setFixedSize(80,40)
+        self.btn_timer.setObjectName("switch")
+        self.btn_stopwatch.setObjectName("switch")
 
-        
+
+        btn_height = 35
+        btn_width  = 45
         self.btn_up = QPushButton("󱨊")
         self.btn_up.clicked.connect(lambda _=False: self.signal.emit(1)) 
-        self.btn_up.setFixedSize(60,40)
+        self.btn_up.setFixedSize(btn_width, btn_height)
 
         self.btn_down = QPushButton("󱨉")
         self.btn_down.clicked.connect(lambda _=False: self.signal.emit(-1)) 
-        self.btn_down.setFixedSize(60,40)
+        self.btn_down.setFixedSize(btn_width, btn_height)
 
         self.btn_down.setObjectName("down")
         self.btn_up.setObjectName("down")
@@ -61,60 +73,83 @@ class MainWindow(QMainWindow):
         self.line = QLineEdit()
         self.line.setPlaceholderText("study, algebra... ")
 
-        main_layout.addLayout(h1_layout)
-        main_layout.addLayout(h2_layout)
+        main_layout.addLayout(switch_Hlayout)
+        main_layout.addLayout(clock_Hlayout)
 
-        h2_layout.addLayout(v_layout)
+        clock_Hlayout.addLayout(self.add_time_buttons_Vlayout)
         main_layout.addWidget(self.line)
 
-        v_layout.addWidget(self.btn_up)
-        v_layout.addWidget(self.btn_down)
-        h1_layout.addWidget(self.btn_timer)
-        h1_layout.addWidget(self.btn_stopwatch)
-        h2_layout.addWidget(self.countdown, alignment=Qt.AlignmentFlag.AlignCenter)
-        main_layout.addLayout(h_layout)
+        switch_Hlayout.addWidget(self.btn_timer, alignment=Qt.AlignmentFlag.AlignRight)
+        switch_Hlayout.addWidget(self.btn_stopwatch, alignment=Qt.AlignmentFlag.AlignLeft)
+        clock_Hlayout.addWidget(self.countdown, alignment=Qt.AlignmentFlag.AlignCenter)
+        main_layout.addLayout(basic_btns_Hlayout)
 
-        h_layout.addWidget(self.btn_start)
-        h_layout.addWidget(self.btn_pause)
-        h_layout.addWidget(self.btn_reset)
+        basic_btns_Hlayout.addWidget(self.btn_start)
+        basic_btns_Hlayout.addWidget(self.btn_pause)
+        basic_btns_Hlayout.addWidget(self.btn_reset)
 
         widget = QWidget()
         widget.setLayout(main_layout)
 
         self.setCentralWidget(widget)
+        self.buttons()
 
-    def UiComponents(self):
+    @Slot(bool)
+    def buttons(self, switch: bool = True):
+        if switch:
+            self.countdown.buttons_trigger_switch(switch)
+            self.btn_timer.setEnabled(False)
+            self.btn_stopwatch.setEnabled(True)
+        else:
+            self.TimerUi()
+            self.countdown.buttons_trigger_switch(switch)
+            self.btn_stopwatch.setEnabled(False)
+            self.btn_timer.setEnabled(True)
+
+
+    def TimerUi(self):
+        self.add_time_buttons_Vlayout.addWidget(self.btn_up,alignment=Qt.AlignmentFlag.AlignBottom)
+        self.add_time_buttons_Vlayout.addWidget(self.btn_down,alignment=Qt.AlignmentFlag.AlignTop)
+    def StopWatchUi(self):
         pass
-
-
+    def BasicUi(self):
+        pass
 
 class ClockWidget(QWidget):
     def __init__(self, clock, timer):
         super().__init__()
-        self.pen_width    = 15
+        self.pen_width    = 18
         self.track_color  = QColor("#2E3440")
         self.text_color   = QColor("#ECEFF4")
-        self.clock = clock
-        self.timer = timer 
+        self.clock        = clock
+        self.timer        = timer 
+        self.mode_timer: bool = True
 
-        self.setMinimumSize(250, 250)
+        self.setMinimumSize(300,300)
 
-        self.timer = QTimer(self)
-        self.timer.setInterval(100)  # cada 50 ms
-        self.timer.timeout.connect(self._tick)
+        self.qt_timer = QTimer(self)
+        self.qt_timer.setInterval(100)  # cada 50 ms
+        self.qt_timer.timeout.connect(self._tick)
+
+    def get_mode_timer(self) -> bool:
+        return self.mode_timer
+
+    def set_mode_timer(self, mode_timer:bool) -> bool:
+        self.mode_timer = mode_timer
+        return self.mode_timer
 
     def sync_state(self) -> None:
-        if self.clock.is_running and not self.timer.isActive():
-            self.timer.start()
-        elif not self.clock.is_running and self.timer.isActive():
-            self.timer.stop()
+        if (self.clock.is_running or self.timer.is_running) and not self.qt_timer.isActive():
+            self.qt_timer.start()
+        elif not (self.clock.is_running or self.timer.is_running) and self.qt_timer.isActive():
+            self.qt_timer.stop()
         self.update()
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
-        side = min(self.width(), self.height()) - self.pen_width * 2
+        side = min(self.width(), self.height()) - self.pen_width*2
 
         x = (self.width() - side)/2
         y = (self.height() - side)/2
@@ -125,7 +160,7 @@ class ClockWidget(QWidget):
         painter.setPen(track_pen)
         painter.drawEllipse(rect)
 
-        font = QFont("Sans Serif", int(side * 0.18))
+        font = QFont("Sans Serif", int(side * 0.15))
         painter.setFont(font)
         painter.setPen(self.text_color)
 
@@ -142,33 +177,46 @@ class ClockWidget(QWidget):
 
     @Slot()
     def on_clicked_start(self) -> None:
-        pass
+        if self.get_mode_timer():
+            self.timer.start()
+        else:
+            self.clock.start()
+        self.sync_state()
 
     @Slot()
     def on_clicked_pause(self) -> None:
-        pass
+        if self.get_mode_timer():
+            self.timer.pause()
+        else:
+            self.clock.pause()
+        self.sync_state()
+
+    @Slot(int)
+    def set_time(self, sign: int):
+        _init = 4
+        if self.get_mode_timer:
+            self.timer.set_initial_time(_init * sign)
 
     def switch_state(self):
         pass
 
+    def buttons_trigger_switch(self, switch: bool = False) -> None:
+        self.set_mode_timer(switch)
+
+
     def setup_timer(self) -> float:
-        return self.clock.get_elapsed_time()
-
-    @Slot()
-    def buttons_switch_modes(self):
-        pass
-
-        
-
+        print(self.timer.is_finished())
+        if not self.get_mode_timer():
+            self.sync_state()
+            return self.clock.get_elapsed_time()
+        self.sync_state()
+        return self.timer.get_elapsed_time()
 
 
     def format_time(self) -> str:
         min, sec  = divmod(self.setup_timer(), 60)
         hour, min = divmod(min, 60)
         return '%02d:%02d:%02d' % (hour, min, sec)
-
-
-
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)

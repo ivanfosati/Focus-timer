@@ -32,7 +32,7 @@ class Clock():
 
     def get_elapsed_time(self) -> float:
         if self.is_running and self._start is not None:
-            return self.elapsed - (time.monotonic() - self._start)
+            return self.elapsed + (time.monotonic() - self._start)
         return self.elapsed
 
 class Timer(Clock):
@@ -41,23 +41,28 @@ class Timer(Clock):
         self._initial_time = initial_time
         self._is_finished: bool = False
 
-    def set_initial_time(self, initial_time):
-        self._initial_time = initial_time
-
     def get_initial_time(self):
         return self._initial_time 
     
+    def set_initial_time(self, initial_time):
+        self._initial_time += initial_time
+
     def is_finished(self) -> bool:
         return self._is_finished
 
     def get_elapsed_time(self) -> float:
-        self.elapsed = (self._initial_time - 
-                             (time.monotonic() - self._start))
+        if self.is_running and self._start is not None:
+            if self._initial_time <= (time.monotonic() - self._start):
+                self._is_finished = True
+            return self._initial_time - (time.monotonic() - self._start)
+        return self._initial_time
+            
+#    if self.elapsed <= 0:
+#        self._is_finished = True
+#            print("Timer finished")
 
-        if self.elapsed <= 0:
-            self._is_finished = True
 
-        return self.elapsed
+
 
 
 class StopWatch(Clock):
