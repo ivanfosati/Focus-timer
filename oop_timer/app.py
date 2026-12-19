@@ -1,23 +1,101 @@
 import sys
 from pathlib import Path
-from clock import Clock
+from clock import Clock, Timer
 from PySide6.QtCore import Qt, QSize, Slot, Signal, QTimer, QRectF                           
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
-    QApplication, QLabel, QMainWindow, 
+    QApplication, QMainWindow, 
     QHBoxLayout, QVBoxLayout, QPushButton, 
     QWidget, QLineEdit)
 
-class ClockWidget(QWidget):
-    def __init__(self, clock,parent=None):
+
+class MainWindow(QMainWindow):
+    signal = Signal(int)
+    signal_switch = Signal(bool, name="alternateMode")
+    def __init__(self, clock, timer,parent=None):
         super().__init__(parent)
-        self.clock        = clock
+        self.countdown = ClockWidget(clock, timer)
+#        self.signal.connect(self.countdown.sum_time)
+        self.signal_switch.connect(self.countdown.)
+        self.clock = clock
+        self.timer = timer 
+
+        # Settings for the window #
+        self.setWindowTitle("Pomodoro Timer")
+        height = 650
+        width  = 500
+        self.setFixedSize(QSize(width, height))
+
+        main_layout = QVBoxLayout()
+        h_layout    = QHBoxLayout() 
+        h1_layout    = QHBoxLayout() 
+        h2_layout   = QHBoxLayout() 
+        v_layout    = QVBoxLayout() 
+
+        ## Define buttons ##
+        self.btn_start = QPushButton("Start timer")
+        self.btn_reset = QPushButton("Reset timer")
+        self.btn_pause = QPushButton("Pause timer")
+        self.btn_timer = QPushButton("Timer")
+        self.btn_stopwatch = QPushButton("Stopwatch")
+
+#        self.btn_start.clicked.connect(self.countdown._on_start_clicked) 
+#        self.btn_pause.clicked.connect(self.countdown._on_pause_clicked) 
+        self.btn_reset.clicked.connect(self.countdown.reset) 
+
+
+        self.btn_timer.clicked.connect(lambda _=False: self.signal_switch.emit()) 
+
+        
+        self.btn_up = QPushButton("󱨊")
+        self.btn_up.clicked.connect(lambda _=False: self.signal.emit(1)) 
+        self.btn_up.setFixedSize(60,40)
+
+        self.btn_down = QPushButton("󱨉")
+        self.btn_down.clicked.connect(lambda _=False: self.signal.emit(-1)) 
+        self.btn_down.setFixedSize(60,40)
+
+        self.btn_down.setObjectName("down")
+        self.btn_up.setObjectName("down")
+
+        self.line = QLineEdit()
+        self.line.setPlaceholderText("study, algebra... ")
+
+        main_layout.addLayout(h1_layout)
+        main_layout.addLayout(h2_layout)
+
+        h2_layout.addLayout(v_layout)
+        main_layout.addWidget(self.line)
+
+        v_layout.addWidget(self.btn_up)
+        v_layout.addWidget(self.btn_down)
+        h1_layout.addWidget(self.btn_timer)
+        h1_layout.addWidget(self.btn_stopwatch)
+        h2_layout.addWidget(self.countdown, alignment=Qt.AlignmentFlag.AlignCenter)
+        main_layout.addLayout(h_layout)
+
+        h_layout.addWidget(self.btn_start)
+        h_layout.addWidget(self.btn_pause)
+        h_layout.addWidget(self.btn_reset)
+
+        widget = QWidget()
+        widget.setLayout(main_layout)
+
+        self.setCentralWidget(widget)
+
+    def UiComponents(self):
+        pass
+
+
+
+class ClockWidget(QWidget):
+    def __init__(self, clock, timer):
+        super().__init__()
         self.pen_width    = 15
         self.track_color  = QColor("#2E3440")
         self.text_color   = QColor("#ECEFF4")
-
-        self.timer_mode: bool = False
-        self.initial_time: float = 0.0 
+        self.clock = clock
+        self.timer = timer 
 
         self.setMinimumSize(250, 250)
 
@@ -56,123 +134,45 @@ class ClockWidget(QWidget):
     def _tick(self) -> None:
         self.update()
 
-    def switch_modes(self):
-        if self.initial_time > 0:
-            self.timer_mode = True
-        else:
-            self.timer_mode = False
-
-    @Slot(int)
-    def sum_time(self, k: int) -> None:
-        if not self.clock.is_running:
-            self.initial_time = max(0, self.initial_time + k * 60)
-        self.sync_state()
-
     @Slot()
     def reset(self) -> None:
         self.initial_time = 0.0
         self.clock.reset()
         self.sync_state()
 
-    def switch_timer_modes(self) -> float:
-        self.switch_modes()
-#        if self.timer_mode:
-#            print("Temporizador:", self.timer_mode)
-#        else: 
-#            print("Temporizador:", self.timer_mode)
-        return max(self.clock.elapsed_time(), 
-                   (self.initial_time - self.clock.elapsed_time()))
+    @Slot()
+    def on_clicked_start(self) -> None:
+        pass
+
+    @Slot()
+    def on_clicked_pause(self) -> None:
+        pass
+
+    def switch_state(self):
+        pass
+
+    def setup_timer(self) -> float:
+        return self.clock.get_elapsed_time()
+
+    @Slot()
+    def buttons_switch_modes(self):
+        pass
+
+        
+
+
 
     def format_time(self) -> str:
-        min, sec  = divmod(self.switch_timer_modes(), 60)
+        min, sec  = divmod(self.setup_timer(), 60)
         hour, min = divmod(min, 60)
         return '%02d:%02d:%02d' % (hour, min, sec)
 
-class MainWindow(QMainWindow):
-    signal = Signal(int)
-    def __init__(self, clock,parent=None):
-        super().__init__(parent)
-        self.countdown = ClockWidget(clock)
-        self.signal.connect(self.countdown.sum_time)
-        self.clock = clock
 
-        # Settings for the window #
-        self.setWindowTitle("Pomodoro Timer")
-        height = 650
-        width  = 500
-        self.setFixedSize(QSize(width, height))
-
-        main_layout = QVBoxLayout()
-        h_layout    = QHBoxLayout() 
-        h2_layout   = QHBoxLayout() 
-        v_layout    = QVBoxLayout() 
-
-        ## Define buttons ##
-        self.btn_start = QPushButton("Start timer")
-        self.btn_start.clicked.connect(self._on_start_clicked) 
-
-        self.btn_pause = QPushButton("Pause timer")
-        self.btn_pause.clicked.connect(self._on_pause_clicked) 
-
-        self.btn_reset = QPushButton("Reset timer")
-        self.btn_reset.clicked.connect(self.countdown.reset) 
-
-        self.btn_up = QPushButton("󱨊")
-        self.btn_up.clicked.connect(lambda _=False: self.signal.emit(1)) 
-        self.btn_up.setFixedSize(60,40)
-
-        self.btn_down = QPushButton("󱨉")
-        self.btn_down.clicked.connect(lambda _=False: self.signal.emit(-1)) 
-        self.btn_down.setFixedSize(60,40)
-
-        self.btn_down.setObjectName("down")
-        self.btn_up.setObjectName("down")
-
-        self.line = QLineEdit()
-        self.line.setPlaceholderText("study, algebra... ")
-
-        main_layout.addLayout(h2_layout)
-        h2_layout.addLayout(v_layout)
-        main_layout.addWidget(self.line)
-
-        v_layout.addWidget(self.btn_up)
-        v_layout.addWidget(self.btn_down)
-        h2_layout.addWidget(self.countdown, alignment=Qt.AlignmentFlag.AlignCenter)
-        main_layout.addLayout(h_layout)
-
-        h_layout.addWidget(self.btn_start)
-        h_layout.addWidget(self.btn_pause)
-        h_layout.addWidget(self.btn_reset)
-
-        widget = QWidget()
-        widget.setLayout(main_layout)
-
-        self.setCentralWidget(widget)
-
-    @Slot()
-    def _on_start_clicked(self) -> None:
-        self.clock.start()
-        self.countdown.sync_state()
-
-    @Slot()
-    def _on_pause_clicked(self) -> None:
-        self.clock.pause()
-        self.countdown.sync_state()
-
-#    @Slot()
-#    def _on_reset_clicked(self) -> None:
-#        self.clock.reset()
-#        self.countdown.sync_state()
-
-    @Slot()
-    def button(self) -> None:
-#        self.countdown.sum_time()
-        self.countdown.sync_state()
 
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setStyleSheet(Path('stylesheet.qss').read_text())
-    window = MainWindow(clock=Clock())
+    window = MainWindow(clock=Clock(), timer=Timer())
     window.show()
     sys.exit(app.exec())
