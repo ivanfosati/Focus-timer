@@ -25,7 +25,6 @@ class ClockWidget(QWidget):
         self.timer.setInterval(100)  # cada 50 ms
         self.timer.timeout.connect(self._tick)
 
-
     def sync_state(self) -> None:
         if self.clock.is_running and not self.timer.isActive():
             self.timer.start()
