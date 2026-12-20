@@ -1,5 +1,6 @@
 QMainWindow {
-    background:     #303841;
+    /*background:     #303841;
+    background-color: #1B2028;*/
 }
 QPushButton {
     background-color:   #3A506B;
