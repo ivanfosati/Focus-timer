@@ -1,33 +1,41 @@
 import sqlite3
 
-conn = sqlite3.connect("app.db")
-cur  = conn.cursor()
-
-
 def createTable():
+    conn = sqlite3.connect("app.db")
+    cur  = conn.cursor()
     cur.execute("""
                         CREATE TABLE IF NOT EXISTS 
                         pomodoro(
+                            label      TEXT,
                             start_time INTEGER, 
                             end_time   INTEGER,
-                            modo       TEXT,
                             duration   REAL 
                         )""")
     conn.commit()
     conn.close()
 
-def addElements(start_time, end_time, time, label):
+def addElements(label, start_time, end_time, duration):
+    conn = sqlite3.connect("app.db")
+    cur  = conn.cursor()
+
     cur.execute("""
-            INSERT INTO pomodoro VALUES (?, ?, ?, ?)"
-            , (start_time, end_time, label, duration
-            )""")
+            INSERT INTO pomodoro VALUES (?, ?, ?, ?)""",
+            (label, start_time, end_time, duration))
 
     conn.commit()
-    print(f"Datos añadidos a la base de datos: Inicio: {start_time}, Fin: {end_time}, Duración: {time}, Modo: {label}")
 
+    print(f"""Datos añadidos a la base de datos: 
+            Label:      {label}
+            Inicio:     {start_time}, 
+            Fin:        {end_time}, 
+            Duración:   {duration}, 
+          """)
     conn.close()
 
 def showTable():
+    conn = sqlite3.connect("app.db")
+    cur  = conn.cursor()
+
     cur.execute("SELECT * FROM pomodoro")
     results = cur.fetchall()
     print(results)
